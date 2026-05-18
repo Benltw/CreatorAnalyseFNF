@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>X/Twitter Liberale Creator – Performance-Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;background:#f4f6f9;color:#1a1a2e;line-height:1.6}
+.topnav{background:#1b3770;padding:0 24px;display:flex;align-items:center;gap:0;position:sticky;top:0;z-index:1000;box-shadow:0 2px 12px rgba(27,55,112,.18)}.topnav .logo{font-size:15px;font-weight:800;color:#fff;padding:14px 20px 14px 0;border-right:1px solid rgba(255,255,255,.15);white-space:nowrap;text-decoration:none}.topnav .logo span{color:#e5007d}.topnav a.nav-link{color:rgba(255,255,255,.75);font-size:13px;font-weight:600;padding:14px 16px;text-decoration:none;transition:color .2s,background .2s;white-space:nowrap}.topnav a.nav-link:hover,.topnav a.nav-link.active{color:#fff;background:rgba(255,255,255,.08)}.topnav a.nav-link.active{border-bottom:3px solid #e5007d}.hamburger{display:none;background:none;border:none;color:#fff;font-size:24px;cursor:pointer;padding:14px 0}@media(max-width:960px){.topnav{flex-wrap:wrap}.topnav a.nav-link{display:none}.topnav.open a.nav-link{display:block;width:100%;padding:12px 20px;border-bottom:1px solid rgba(255,255,255,.06)}.hamburger{display:block}}
+.gradient-bar{height:6px;background:linear-gradient(90deg,#e5007d 0%,#9b1fa1 40%,#3b3fa5 75%,#1b3770 100%)}
+.hero{text-align:center;padding:40px 20px 30px;background:#fff;border-bottom:1px solid #e8ecf1}
+.hero h1{font-size:34px;font-weight:800;color:#1b3770;margin-bottom:8px}
+.hero p{color:#555;font-size:15px}
+.hero em{color:#999;font-size:13px}
+.kpi-row{display:flex;justify-content:center;gap:16px;margin-top:24px;flex-wrap:wrap;padding:0 20px}
+.kpi-card{background:#fff;border-radius:12px;box-shadow:0 2px 12px rgba(27,55,112,.08);padding:22px 28px;flex:1;min-width:160px;max-width:220px;text-align:center}
+.kpi-val{font-size:28px;font-weight:800;color:#1b3770}
+.kpi-label{font-size:12px;color:#999;margin-top:4px}
+.section-wrap{max-width:1100px;margin:20px auto;padding:0 20px}
+.collapsible-section{background:#fff;border-radius:12px;box-shadow:0 2px 12px rgba(27,55,112,.08);overflow:hidden}
+.section-header{display:flex;justify-content:space-between;align-items:center;padding:18px 24px;cursor:pointer;user-select:none}
+.section-header h2{font-size:15px;font-weight:700;color:#1b3770;margin:0}
+.section-chevron{transition:transform .3s;font-size:12px;color:#999}
+.collapsible-section.open .section-chevron{transform:rotate(180deg)}
+.section-body{max-height:0;overflow:hidden;transition:max-height .4s ease}
+.collapsible-section.open .section-body{max-height:5000px}
+.section-content{padding:0 24px 24px}
+.summary-block h3{font-size:16px;color:#1b3770;margin:18px 0 8px;padding-left:14px;border-left:3px solid #e5007d}
+.summary-block h4{font-size:14px;color:#3b3fa5;margin:14px 0 6px}
+.summary-block p{font-size:14px;color:#333;margin-bottom:10px}
+.summary-block ul{list-style:none;padding-left:0;margin-bottom:10px}
+.summary-block ul li{padding:4px 0 4px 18px;position:relative;font-size:14px}
+.summary-block ul li::before{content:"";position:absolute;left:0;top:12px;width:6px;height:6px;background:#e5007d;border-radius:50%}
+.highlight{color:#e5007d;font-weight:700}
+.metric{color:#1b3770;font-weight:700}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:16px}
+.chart-box{position:relative}
+.chart-box h3{font-size:13px;font-weight:600;color:#555;margin-bottom:12px;text-align:center}
+.chart-container{position:relative;height:280px}
+.legend-row{display:flex;flex-wrap:wrap;gap:12px 20px;justify-content:center;margin-top:10px;font-size:12px;color:#555}
+.legend-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
+
+.controls{display:flex;gap:12px;align-items:center;max-width:1100px;margin:20px auto 0;padding:0 20px;flex-wrap:wrap}
+.search-box{flex:1;min-width:200px;padding:10px 16px;border:1px solid #ddd;border-radius:8px;font-size:14px;outline:none}
+.search-box:focus{border-color:#e5007d}
+.sort-select{padding:10px 16px;border:1px solid #ddd;border-radius:8px;font-size:14px;background:#fff;cursor:pointer}
+.count-badge{background:#1b3770;color:#fff;padding:6px 14px;border-radius:20px;font-size:13px;font-weight:600}
+.table-wrap{max-width:1100px;margin:16px auto 30px;padding:0 20px}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(27,55,112,.08)}
+thead th{background:#1b3770;color:#fff;font-size:12px;padding:12px 10px;text-align:left;cursor:pointer;white-space:nowrap;user-select:none}
+thead th:hover{background:#2a4a8a}
+tbody tr{border-bottom:1px solid #f0f0f0;cursor:pointer;transition:background .15s}
+tbody tr:hover{background:#f8f0ff}
+tbody td{padding:10px;font-size:13px;vertical-align:middle}
+.rank-cell{font-weight:800;color:#1b3770;text-align:center;width:36px}
+.top3 .rank-cell{color:#e5007d}
+.avatar{width:36px;height:36px;border-radius:50%;object-fit:cover}
+.avatar-placeholder{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#fff}
+.creator-name{font-weight:700;color:#1b3770;font-size:13px}
+.creator-bio{font-size:11px;color:#999}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.er-badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600}
+.er-high{background:#dcfce7;color:#16a34a}
+.er-mid{background:#fef3c7;color:#d97706}
+.er-low{background:#fee2e2;color:#dc2626}
+.detail-row{display:none}
+.detail-row.open{display:table-row}
+.detail-cell{padding:0!important;background:#f9fafb}
+.detail-inner{padding:20px 24px}
+.detail-title{font-size:14px;font-weight:700;color:#1b3770;margin-bottom:12px}
+.tweet-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.tweet-card{background:#fff;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.06);overflow:hidden;position:relative;padding:16px}
+.tweet-rank{position:absolute;top:10px;right:10px;background:#1b3770;color:#fff;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.tweet-text{font-size:13px;color:#333;margin-bottom:10px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;line-height:1.5}
+.tweet-stats{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:#777;margin-bottom:6px}
+.tweet-stats span{display:flex;align-items:center;gap:3px}
+.tweet-date{font-size:11px;color:#999}
+.tweet-link{font-size:11px;color:#1DA1F2;text-decoration:none;margin-left:8px}
+.tweet-link:hover{text-decoration:underline}
+
+
+
+
+
+
+
+.attack-bar-wrap{display:flex;align-items:center;gap:8px;margin:4px 0}
+.attack-bar-label{font-size:12px;color:#555;min-width:90px;text-align:right}
+.attack-bar-track{flex:1;height:18px;background:#f0f0f0;border-radius:9px;overflow:hidden;position:relative}
+.attack-bar-fill{height:100%;border-radius:9px;background:linear-gradient(90deg,#e5007d,#9b1fa1)}
+.attack-bar-val{font-size:11px;color:#555;min-width:30px}
+footer{text-align:center;padding:30px 20px;color:#999;font-size:12px;border-top:1px solid #eee;background:#fff;margin-top:20px}
+@media(max-width:900px){.table-wrap{overflow-x:auto}table{min-width:960px}.kpi-row{gap:10px}.kpi-card{min-width:140px;padding:16px}.tweet-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}.chart-grid{grid-template-columns:1fr}}
+.topic-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:16px}
+.topic-chart-wrap{height:300px;position:relative}
+
+
+.attack-overview{margin-top:16px}
+.attack-chart-wrap{height:320px;position:relative}
+.per-creator-attacks{margin-top:20px}
+.per-creator-attacks h4{font-size:13px;color:#3b3fa5;margin-bottom:10px}
+
+
+
+
+</style>
+</head>
+<body>
+<nav class="topnav" id="topnav"><a href="index.html" class="logo">FNF <span>Social Media</span></a><button class="hamburger" onclick="document.getElementById('topnav').classList.toggle('open')">&#9776;</button><a href="index.html" class="nav-link">Start</a><a href="instagram-liberale-creator.html" class="nav-link">Instagram</a><a href="tiktok-liberale-creator.html" class="nav-link">TikTok Liberale</a><a href="tiktok-kontrastprofile.html" class="nav-link">TikTok Kontrast</a><a href="twitter-liberale-creator.html" class="nav-link active">X / Twitter</a><a href="twitter-netzwerkanalyse.html" class="nav-link">Netzwerkanalyse</a><a href="erfolgsfaktoren.html" class="nav-link">10 Erfolgsfaktoren</a></nav>
+<div class="gradient-bar"></div>
+
+<div class="hero">
+<h1>X/Twitter Liberale Creator – Performance-Dashboard</h1>
+<p>Wie performen liberale Stimmen auf X/Twitter? Reichweite, Themen & Angriffe.<br>
+<em>6,2 Tsd. Posts · 20 Creator · Apr 2025 – Mai 2026</em></p>
+<div class="kpi-row">
+<div class="kpi-card"><div class="kpi-val">1,2 Mio.</div><div class="kpi-label">Interaktionen gesamt</div></div>
+<div class="kpi-card"><div class="kpi-val">957,5 Tsd.</div><div class="kpi-label">Likes gesamt</div></div>
+<div class="kpi-card"><div class="kpi-val">3,4 Tsd.</div><div class="kpi-label">Originale Posts</div></div>
+<div class="kpi-card"><div class="kpi-val">20</div><div class="kpi-label">Creator</div></div>
+<div class="kpi-card"><div class="kpi-val">254,6 Tsd.</div><div class="kpi-label">Follower gesamt</div></div>
+</div>
+</div>
+
+<div class="section-wrap">
+<div class="collapsible-section open" id="secSummary">
+<div class="section-header" onclick="toggleSection('secSummary')">
+<h2>Das Wichtigste in Kürze</h2>
+<span class="section-chevron">&#9660;</span>
+</div>
+<div class="section-body"><div class="section-content summary-block">
+
+<h3>Gesamtübersicht</h3>
+<p>Das Dashboard analysiert <span class="metric">6,2 Tsd.</span> Posts von <span class="metric">20</span> liberalen und liberal-nahen Creatorn auf X/Twitter im Zeitraum Apr 2025 – Mai 2026. Davon sind <span class="metric">3,4 Tsd.</span> originale Beiträge (inkl. Quotes), der Rest sind Retweets. Insgesamt wurden <span class="metric">1,2 Mio.</span> Interaktionen generiert.</p>
+
+<h3>Reichweiten-Ranking</h3>
+<p>Die Top 3 nach Gesamtinteraktionen: <span class="highlight">@FalkTG</span> (322,7 Tsd.), <span class="highlight">@anna_p_neumann</span> (299,4 Tsd.) und <span class="highlight">@Gert_Woellmann</span> (231,5 Tsd.). Neu im Dashboard ist <span class="highlight">@Gert_Woellmann</span> auf Rang 3 mit <span class="metric">231,5 Tsd.</span> Interaktionen aus <span class="metric">525</span> originalen Posts – davon ein sehr hoher Anteil Quote-Tweets.</p>
+
+<h3>Thematische Schwerpunkte</h3>
+<p>Die Keyword-basierte Themenanalyse zeigt: Nach dem großen Block "Sonstiges" dominieren die Themen <span class="metric">Medien &amp; Öffentlichkeit</span> (460 Tweets), <span class="metric">Wirtschaft &amp; Finanzen</span> (430) und <span class="metric">Freiheit &amp; Liberalismus</span> (418). Auffällig: Migration spielt mit nur <span class="metric">86</span> Tweets eine untergeordnete Rolle im liberalen X-Diskurs.</p>
+
+<h3>Angriffe auf politische Akteure</h3>
+<p>Insgesamt enthalten rund <span class="metric">7%</span> aller originalen Posts kritische Angriffe auf politische Parteien oder Akteure. Die häufigsten Ziele: <span class="metric">FDP</span> (Selbstkritik, 42×), <span class="metric">Medien</span> (42×) und <span class="metric">CDU/CSU</span> (41×). Die Detailansicht unten zeigt, welcher Creator welche Ziele am häufigsten kritisiert.</p>
+
+
+</div></div></div></div>
+<div class="section-wrap">
+<div class="collapsible-section" id="secTopics">
+<div class="section-header" onclick="toggleSection('secTopics')">
+<h2>Thematische Analyse</h2>
+<span class="section-chevron">&#9660;</span>
+</div>
+<div class="section-body"><div class="section-content">
+<div class="chart-grid">
+<div class="chart-box">
+<h3>Themenverteilung (alle Creator)</h3>
+<div class="chart-container"><canvas id="topicChart"></canvas></div>
+</div>
+<div class="chart-box">
+<h3>Themen nach Creator (Top 10)</h3>
+<div class="chart-container" style="height:360px"><canvas id="topicCreatorChart"></canvas></div>
+</div>
+</div>
+</div></div></div></div>
+
+<div class="section-wrap">
+<div class="collapsible-section" id="secAttacks">
+<div class="section-header" onclick="toggleSection('secAttacks')">
+<h2>Angriffe auf Parteien &amp; politische Akteure</h2>
+<span class="section-chevron">&#9660;</span>
+</div>
+<div class="section-body"><div class="section-content">
+<div class="chart-grid">
+<div class="chart-box">
+<h3>Angegriffene Ziele (gesamt)</h3>
+<div class="chart-container"><canvas id="attackTargetChart"></canvas></div>
+</div>
+
+</div>
+<div class="per-creator-attacks" style="margin-top:24px">
+<h4 style="font-size:14px;color:#1b3770;margin-bottom:12px">Detailansicht: Wer greift wen an?</h4>
+
+<div style="margin-bottom:14px"><strong style="font-size:13px;color:#1b3770">@Gert_Woellmann</strong> <span style="font-size:12px;color:#999">(48 Angriffe)</span>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">CDU/CSU</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:100.0%"></div></div>
+<div class="attack-bar-val">11</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">Grüne</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:90.9090909090909%"></div></div>
+<div class="attack-bar-val">10</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">FDP</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:72.72727272727273%"></div></div>
+<div class="attack-bar-val">8</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">SPD</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:63.63636363636363%"></div></div>
+<div class="attack-bar-val">7</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">Medien</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:54.54545454545454%"></div></div>
+<div class="attack-bar-val">6</div>
+</div>
+</div>
+<div style="margin-bottom:14px"><strong style="font-size:13px;color:#1b3770">@liberal_dvh</strong> <span style="font-size:12px;color:#999">(44 Angriffe)</span>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">FDP</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:100.0%"></div></div>
+<div class="attack-bar-val">13</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">SPD</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:53.84615384615385%"></div></div>
+<div class="attack-bar-val">7</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">Grüne</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:46.15384615384615%"></div></div>
+<div class="attack-bar-val">6</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">EU/Internationale</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:38.46153846153847%"></div></div>
+<div class="attack-bar-val">5</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">Medien</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:30.76923076923077%"></div></div>
+<div class="attack-bar-val">4</div>
+</div>
+</div>
+<div style="margin-bottom:14px"><strong style="font-size:13px;color:#1b3770">@FalkTG</strong> <span style="font-size:12px;color:#999">(39 Angriffe)</span>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">CDU/CSU</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:100.0%"></div></div>
+<div class="attack-bar-val">10</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">SPD</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:70.0%"></div></div>
+<div class="attack-bar-val">7</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">FDP</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:70.0%"></div></div>
+<div class="attack-bar-val">7</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">EU/Internationale</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:50.0%"></div></div>
+<div class="attack-bar-val">5</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">Linke/BSW</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:40.0%"></div></div>
+<div class="attack-bar-val">4</div>
+</div>
+</div>
+<div style="margin-bottom:14px"><strong style="font-size:13px;color:#1b3770">@based_medien</strong> <span style="font-size:12px;color:#999">(34 Angriffe)</span>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">Medien</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:100.0%"></div></div>
+<div class="attack-bar-val">17</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">Linke/BSW</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:58.82352941176471%"></div></div>
+<div class="attack-bar-val">10</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">AfD</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:23.52941176470588%"></div></div>
+<div class="attack-bar-val">4</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">CDU/CSU</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:5.88235294117647%"></div></div>
+<div class="attack-bar-val">1</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">FDP</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:5.88235294117647%"></div></div>
+<div class="attack-bar-val">1</div>
+</div>
+</div>
+<div style="margin-bottom:14px"><strong style="font-size:13px;color:#1b3770">@JonasBracht</strong> <span style="font-size:12px;color:#999">(24 Angriffe)</span>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">FDP</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:100.0%"></div></div>
+<div class="attack-bar-val">9</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">CDU/CSU</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:55.55555555555556%"></div></div>
+<div class="attack-bar-val">5</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">Grüne</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:33.33333333333333%"></div></div>
+<div class="attack-bar-val">3</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">SPD</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:22.22222222222222%"></div></div>
+<div class="attack-bar-val">2</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">AfD</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:22.22222222222222%"></div></div>
+<div class="attack-bar-val">2</div>
+</div>
+</div>
+<div style="margin-bottom:14px"><strong style="font-size:13px;color:#1b3770">@moritzkoerner</strong> <span style="font-size:12px;color:#999">(23 Angriffe)</span>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">EU/Internationale</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:100.0%"></div></div>
+<div class="attack-bar-val">9</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">Linke/BSW</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:44.44444444444444%"></div></div>
+<div class="attack-bar-val">4</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">CDU/CSU</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:44.44444444444444%"></div></div>
+<div class="attack-bar-val">4</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">Medien</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:33.33333333333333%"></div></div>
+<div class="attack-bar-val">3</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">FDP</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:11.11111111111111%"></div></div>
+<div class="attack-bar-val">1</div>
+</div>
+</div>
+<div style="margin-bottom:14px"><strong style="font-size:13px;color:#1b3770">@finn_flebbe</strong> <span style="font-size:12px;color:#999">(10 Angriffe)</span>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">Medien</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:100.0%"></div></div>
+<div class="attack-bar-val">2</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">EU/Internationale</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:100.0%"></div></div>
+<div class="attack-bar-val">2</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">FDP</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:100.0%"></div></div>
+<div class="attack-bar-val">2</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">CDU/CSU</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:50.0%"></div></div>
+<div class="attack-bar-val">1</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">AfD</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:50.0%"></div></div>
+<div class="attack-bar-val">1</div>
+</div>
+</div>
+<div style="margin-bottom:14px"><strong style="font-size:13px;color:#1b3770">@AWidenmann</strong> <span style="font-size:12px;color:#999">(7 Angriffe)</span>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">Linke/BSW</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:100.0%"></div></div>
+<div class="attack-bar-val">2</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">SPD</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:100.0%"></div></div>
+<div class="attack-bar-val">2</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">AfD</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:50.0%"></div></div>
+<div class="attack-bar-val">1</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">CDU/CSU</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:50.0%"></div></div>
+<div class="attack-bar-val">1</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">Medien</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:50.0%"></div></div>
+<div class="attack-bar-val">1</div>
+</div>
+</div>
+<div style="margin-bottom:14px"><strong style="font-size:13px;color:#1b3770">@Moritz_Wimmer1</strong> <span style="font-size:12px;color:#999">(6 Angriffe)</span>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">Grüne</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:100.0%"></div></div>
+<div class="attack-bar-val">2</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">Medien</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:100.0%"></div></div>
+<div class="attack-bar-val">2</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">FDP</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:50.0%"></div></div>
+<div class="attack-bar-val">1</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">Linke/BSW</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:50.0%"></div></div>
+<div class="attack-bar-val">1</div>
+</div>
+</div>
+<div style="margin-bottom:14px"><strong style="font-size:13px;color:#1b3770">@_anja_schulz</strong> <span style="font-size:12px;color:#999">(6 Angriffe)</span>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">SPD</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:100.0%"></div></div>
+<div class="attack-bar-val">2</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">Linke/BSW</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:100.0%"></div></div>
+<div class="attack-bar-val">2</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">CDU/CSU</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:50.0%"></div></div>
+<div class="attack-bar-val">1</div>
+</div>
+<div class="attack-bar-wrap">
+<div class="attack-bar-label">Medien</div>
+<div class="attack-bar-track"><div class="attack-bar-fill" style="width:50.0%"></div></div>
+<div class="attack-bar-val">1</div>
+</div>
+</div>
+</div></div></div></div></div>
+
+<div class="section-wrap">
+<div class="collapsible-section" id="secPostType">
+<div class="section-header" onclick="toggleSection('secPostType')">
+<h2>Post-Typen &amp; Content-Merkmale</h2>
+<span class="section-chevron">&#9660;</span>
+</div>
+<div class="section-body"><div class="section-content">
+<div class="chart-grid">
+<div class="chart-box">
+<h3>Post-Typ-Verteilung</h3>
+<div class="chart-container"><canvas id="postTypeChart"></canvas></div>
+<div class="legend-row">
+<span><span class="legend-dot" style="background:#185FA5"></span>Original: 2104</span>
+<span><span class="legend-dot" style="background:#EF9F27"></span>Quote: 1259</span>
+<span><span class="legend-dot" style="background:#888780"></span>Retweet: 2852</span>
+</div>
+</div>
+<div class="chart-box">
+<h3>Content-Merkmale (Original + Quote)</h3>
+<div class="chart-container"><canvas id="contentChart"></canvas></div>
+</div>
+</div>
+</div></div></div></div>
+
+
+
+<div class="section-wrap">
+<div class="collapsible-section" id="secRanking">
+<div class="section-header" onclick="toggleSection('secRanking')">
+<h2>Creator-Ranking</h2>
+<span class="section-chevron">&#9660;</span>
+</div>
+<div class="section-body"><div class="section-content">
+<div class="chart-grid">
+<div class="chart-box">
+<h3>Interaktionen gesamt</h3>
+<div class="chart-container" style="height:400px"><canvas id="rankIntChart"></canvas></div>
+</div>
+<div class="chart-box">
+<h3>Ø Likes pro Post</h3>
+<div class="chart-container" style="height:400px"><canvas id="rankAvgChart"></canvas></div>
+</div>
+</div>
+</div></div></div></div>
+
+<div class="controls">
+<input class="search-box" type="text" id="searchBox" placeholder="Creator suchen..." oninput="render()">
+<select class="sort-select" id="sortSelect" onchange="render()">
+<option value="sumInteractions-desc">Interaktionen ↓</option>
+<option value="sumInteractions-asc">Interaktionen ↑</option>
+<option value="sumLikes-desc">Likes ↓</option>
+<option value="origPosts-desc">Orig. Posts ↓</option>
+<option value="avgLikes-desc">Ø Likes ↓</option>
+<option value="avgReplies-desc">Ø Replies ↓</option>
+<option value="avgRetweets-desc">Ø RTs ↓</option>
+<option value="followers-desc">Follower ↓</option>
+</select>
+<span class="count-badge" id="countBadge"></span>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr>
+<th>#</th>
+<th></th>
+<th>Creator</th>
+<th>Orig Posts</th>
+<th>Interaktionen</th>
+<th>Ø Likes</th>
+<th>Ø Replies</th>
+<th>Ø RTs</th>
+<th>Follower</th>
+</tr></thead>
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+
+<footer>
+X/Twitter Liberale Creator – Performance-Dashboard · 20 Creator · 6,2 Tsd. Posts · Apr 2025 – Mai 2026<br>
+Datenquelle: Apify Tweet Scraper · Analyse: automatisiert (Keyword-basiert) · Stand: Mai 2026
+</footer>
+
+<script>
+var RAW = [{"username": "FalkTG", "bio": "Liberaler Aktivist & FDP-nah", "posts": 724, "origPosts": 700, "rtPosts": 24, "sumInteractions": 322711, "sumLikes": 253167, "sumReplies": 27945, "sumRetweets": 24665, "sumQuotes": 2936, "sumBookmarks": 13998, "avgLikes": 361.7, "avgReplies": 39.9, "avgRetweets": 35.2, "medianLikes": 24.0, "followers": 15075}, {"username": "anna_p_neumann", "bio": "FDP NRW", "posts": 436, "origPosts": 253, "rtPosts": 183, "sumInteractions": 299425, "sumLikes": 237865, "sumReplies": 15305, "sumRetweets": 38110, "sumQuotes": 2201, "sumBookmarks": 5944, "avgLikes": 940.2, "avgReplies": 60.5, "avgRetweets": 150.6, "medianLikes": 114, "followers": 11743}, {"username": "Gert_Woellmann", "bio": "FDP Hamburg", "posts": 818, "origPosts": 525, "rtPosts": 293, "sumInteractions": 231529, "sumLikes": 188829, "sumReplies": 10521, "sumRetweets": 25701, "sumQuotes": 919, "sumBookmarks": 5559, "avgLikes": 359.7, "avgReplies": 20.0, "avgRetweets": 49.0, "medianLikes": 152, "followers": 34399}, {"username": "moritzkoerner", "bio": "FDP-MdEP", "posts": 336, "origPosts": 269, "rtPosts": 67, "sumInteractions": 133774, "sumLikes": 91603, "sumReplies": 22918, "sumRetweets": 13661, "sumQuotes": 1635, "sumBookmarks": 3957, "avgLikes": 340.5, "avgReplies": 85.2, "avgRetweets": 50.8, "medianLikes": 31, "followers": 24323}, {"username": "PreislerKa", "bio": "FDP-Berlin-Aktivist", "posts": 841, "origPosts": 127, "rtPosts": 714, "sumInteractions": 124462, "sumLikes": 101701, "sumReplies": 4913, "sumRetweets": 16007, "sumQuotes": 513, "sumBookmarks": 1328, "avgLikes": 800.8, "avgReplies": 38.7, "avgRetweets": 126.0, "medianLikes": 335, "followers": 93763}, {"username": "krstdt", "bio": "FDP Brandenburg", "posts": 112, "origPosts": 36, "rtPosts": 76, "sumInteractions": 26079, "sumLikes": 21683, "sumReplies": 1305, "sumRetweets": 1999, "sumQuotes": 228, "sumBookmarks": 864, "avgLikes": 602.3, "avgReplies": 36.2, "avgRetweets": 55.5, "medianLikes": 101.5, "followers": 10102}, {"username": "Moritz_Wimmer1", "bio": "JuLis Berlin", "posts": 379, "origPosts": 54, "rtPosts": 325, "sumInteractions": 21349, "sumLikes": 15259, "sumReplies": 817, "sumRetweets": 5056, "sumQuotes": 80, "sumBookmarks": 137, "avgLikes": 282.6, "avgReplies": 15.1, "avgRetweets": 93.6, "medianLikes": 8.5, "followers": 2059}, {"username": "finn_flebbe", "bio": "Junge Liberale", "posts": 132, "origPosts": 82, "rtPosts": 50, "sumInteractions": 16682, "sumLikes": 13360, "sumReplies": 1799, "sumRetweets": 917, "sumQuotes": 177, "sumBookmarks": 429, "avgLikes": 162.9, "avgReplies": 21.9, "avgRetweets": 11.2, "medianLikes": 37.0, "followers": 1531}, {"username": "liberal_dvh", "bio": "FDP Thüringen", "posts": 843, "origPosts": 467, "rtPosts": 376, "sumInteractions": 16078, "sumLikes": 12548, "sumReplies": 1729, "sumRetweets": 1104, "sumQuotes": 170, "sumBookmarks": 527, "avgLikes": 26.9, "avgReplies": 3.7, "avgRetweets": 2.4, "medianLikes": 9, "followers": 2527}, {"username": "ria_schroeder", "bio": "Ex-MdB", "posts": 33, "origPosts": 9, "rtPosts": 24, "sumInteractions": 8623, "sumLikes": 7578, "sumReplies": 271, "sumRetweets": 678, "sumQuotes": 13, "sumBookmarks": 83, "avgLikes": 842, "avgReplies": 30.1, "avgRetweets": 75.3, "medianLikes": 384, "followers": 21925}, {"username": "based_medien", "bio": "Podcast", "posts": 411, "origPosts": 341, "rtPosts": 70, "sumInteractions": 7678, "sumLikes": 4999, "sumReplies": 650, "sumRetweets": 1278, "sumQuotes": 163, "sumBookmarks": 588, "avgLikes": 14.7, "avgReplies": 1.9, "avgRetweets": 3.7, "medianLikes": 3, "followers": 1415}, {"username": "JonasBracht", "bio": "FDP-naher Creator", "posts": 696, "origPosts": 288, "rtPosts": 408, "sumInteractions": 6068, "sumLikes": 4862, "sumReplies": 943, "sumRetweets": 128, "sumQuotes": 36, "sumBookmarks": 99, "avgLikes": 16.9, "avgReplies": 3.3, "avgRetweets": 0.4, "medianLikes": 6.0, "followers": 617}, {"username": "fbrandmann", "bio": "FDP-naher Creator", "posts": 11, "origPosts": 6, "rtPosts": 5, "sumInteractions": 1472, "sumLikes": 1241, "sumReplies": 130, "sumRetweets": 73, "sumQuotes": 6, "sumBookmarks": 22, "avgLikes": 206.8, "avgReplies": 21.7, "avgRetweets": 12.2, "medianLikes": 17.0, "followers": 12717}, {"username": "jlkapitalisten", "bio": "Junge Liberale", "posts": 115, "origPosts": 98, "rtPosts": 17, "sumInteractions": 1068, "sumLikes": 887, "sumReplies": 88, "sumRetweets": 64, "sumQuotes": 9, "sumBookmarks": 20, "avgLikes": 9.1, "avgReplies": 0.9, "avgRetweets": 0.7, "medianLikes": 5.0, "followers": 2418}, {"username": "_anja_schulz", "bio": "FDP-Politikerin", "posts": 23, "origPosts": 19, "rtPosts": 4, "sumInteractions": 993, "sumLikes": 852, "sumReplies": 56, "sumRetweets": 71, "sumQuotes": 3, "sumBookmarks": 11, "avgLikes": 44.8, "avgReplies": 2.9, "avgRetweets": 3.7, "medianLikes": 10, "followers": 1133}, {"username": "AWidenmann", "bio": "JuLis FDP BW", "posts": 43, "origPosts": 28, "rtPosts": 15, "sumInteractions": 611, "sumLikes": 517, "sumReplies": 48, "sumRetweets": 37, "sumQuotes": 2, "sumBookmarks": 7, "avgLikes": 18.5, "avgReplies": 1.7, "avgRetweets": 1.3, "medianLikes": 7.0, "followers": 1236}, {"username": "Heiner_Garg", "bio": "FDP-Politiker", "posts": 48, "origPosts": 44, "rtPosts": 4, "sumInteractions": 395, "sumLikes": 307, "sumReplies": 52, "sumRetweets": 29, "sumQuotes": 3, "sumBookmarks": 4, "avgLikes": 7.0, "avgReplies": 1.2, "avgRetweets": 0.7, "medianLikes": 4.0, "followers": 3358}, {"username": "GydeJ", "bio": "Ex-MdB", "posts": 11, "origPosts": 5, "rtPosts": 6, "sumInteractions": 163, "sumLikes": 119, "sumReplies": 34, "sumRetweets": 8, "sumQuotes": 2, "sumBookmarks": 0, "avgLikes": 23.8, "avgReplies": 6.8, "avgRetweets": 1.6, "medianLikes": 13, "followers": 11527}, {"username": "ppe_justus", "bio": "Journalist, Aktivist", "posts": 11, "origPosts": 8, "rtPosts": 3, "sumInteractions": 95, "sumLikes": 71, "sumReplies": 8, "sumRetweets": 7, "sumQuotes": 4, "sumBookmarks": 5, "avgLikes": 8.9, "avgReplies": 1, "avgRetweets": 0.9, "medianLikes": 8.0, "followers": 1711}, {"username": "Westphal_MK", "bio": "FDP NRW", "posts": 192, "origPosts": 4, "rtPosts": 188, "sumInteractions": 38, "sumLikes": 29, "sumReplies": 5, "sumRetweets": 1, "sumQuotes": 1, "sumBookmarks": 2, "avgLikes": 7.2, "avgReplies": 1.2, "avgRetweets": 0.2, "medianLikes": 6.0, "followers": 1057}];
+var RAW_ANALYSIS = RAW.filter(function(c){return c.origPosts>=20});
+var TOP5 = {"FalkTG": [{"rank": 1, "text": "What I learnt at school in Germany 🇩🇪:\n\n- Karl Marx I\n- Karl Marx II\n- Karl Marx III\n- German history (we’re the baddies)\n- Climate is everything, economy doesn’t matter \n- Democrats = good\n- Republicans = bad\n\nI’m not exaggerating.", "likes": 52058, "retweets": 3363, "replies": 1439, "quotes": 675, "bookmarks": 2990, "date": "2026-04-07", "url": "https://twitter.com/FalkTG/status/2041470155197133092", "isQuote": false}, {"rank": 2, "text": "I repeat:\n\nThe U.S. sent thousands of its 19 years old soldiers to die in Normandy, to free Europe and to end the biggest crime against humanity ever commited - by Europeans.\n\nIt was just 81 years ago. \n\nThe whole reason, France, Benelux etc. 🇫🇷 exist today is because of this heroism.\n\nMy grandparen", "likes": 41647, "retweets": 10079, "replies": 5838, "quotes": 811, "bookmarks": 2807, "date": "2026-04-06", "url": "https://twitter.com/FalkTG/status/2041225163430060431", "isQuote": false}, {"rank": 3, "text": "A sad day for Germany 🇩🇪.\n\n5.000 US 🇺🇸 troops will leave my country.\n\nThey defended us for 7 decades and they never misused their power (unlike the Soviets). They acted disciplined and friendly. They taught us a lot. The U.S. is like a big brother for Germany.\n\nBut the U.S. administration is right: ", "likes": 21817, "retweets": 3047, "replies": 1900, "quotes": 198, "bookmarks": 477, "date": "2026-05-02", "url": "https://twitter.com/FalkTG/status/2050472809810325576", "isQuote": false}, {"rank": 4, "text": "Wenn ich ein kluger Linker wäre, würde ich die Ukraine 🇺🇦 unterstützen, weil sie sich in einer humanitären Krise befindet.\n\nWenn ich ein kluger Bürgerlicher wäre, würde ich die Ukraine 🇺🇦 unterstützen, weil sie die Freiheit Europas verteidigt.\n\nWenn ich ein kluger Rechter wäre, würde ich die Ukraine", "likes": 8434, "retweets": 1156, "replies": 1102, "quotes": 57, "bookmarks": 255, "date": "2026-04-18", "url": "https://twitter.com/FalkTG/status/2045442952097403142", "isQuote": false}, {"rank": 5, "text": "Atomkraft ist so teuer, dass man sie verbieten muss. \n\nUnd Solarenergie ist so günstig, dass sie jährlich Milliarden Subventionen braucht.\n\nEs gibt nur zwei Gruppen, die das glauben: die Grüne Jugend und der ÖRR.", "likes": 8237, "retweets": 947, "replies": 126, "quotes": 11, "bookmarks": 190, "date": "2026-05-05", "url": "https://twitter.com/FalkTG/status/2051669864541000195", "isQuote": false}], "Westphal_MK": [{"rank": 1, "text": "„Steuerlast, Bürokratie, Reformstau – wie der deutsche Staat seine Bürger knechtet“\n\nhttps://t.co/ByWHBGnAh3\n\n@focusonline @focuspolitik https://t.co/vlI78V95IT", "likes": 17, "retweets": 1, "replies": 3, "quotes": 1, "bookmarks": 2, "date": "2025-12-16", "url": "https://twitter.com/Westphal_MK/status/2001041537803710750", "isQuote": false}, {"rank": 2, "text": "Dieser Post offenbart alles, was man über die Linke wissen muss. Wer sie wählt, bekommt nicht nur\n- Putin-Verständnis\n- Mullah-Akzeptanz\n- Islamismus-Bagatellisierung\n- Antisemitismus-Verharmlosung und\n- Israel-Hass,\nsondern auch politische Ahnungslosigkeit.", "likes": 8, "retweets": 0, "replies": 2, "quotes": 0, "bookmarks": 0, "date": "2026-02-28", "url": "https://twitter.com/Westphal_MK/status/2027680975506084211", "isQuote": true}, {"rank": 3, "text": "Übersetzt heißt das: DIE LINKE ist der Auffassung, dass die Befreiung Deutschlands von den Nazis unser Leben und unser Land nicht nachhaltig verbessert hat.", "likes": 4, "retweets": 0, "replies": 0, "quotes": 0, "bookmarks": 0, "date": "2026-02-28", "url": "https://twitter.com/Westphal_MK/status/2027682398754750703", "isQuote": false}, {"rank": 4, "text": "ist = war #spd #bas", "likes": 0, "retweets": 0, "replies": 0, "quotes": 0, "bookmarks": 0, "date": "2025-12-01", "url": "https://twitter.com/Westphal_MK/status/1995503501800325356", "isQuote": true}], "AWidenmann": [{"rank": 1, "text": "Das Hufeisen schließt sich. Die Rechts- und die Linksradikalen arbeiten zunehmend zusammen gegen ihren gemeinsamen \"Feind\".\n\nAntisemitismus hat in Europa nichts verloren. Weder von rechts noch von links.", "likes": 186, "retweets": 25, "replies": 19, "quotes": 1, "bookmarks": 4, "date": "2025-09-02", "url": "https://twitter.com/AWidenmann/status/1962883065014861995", "isQuote": true}, {"rank": 2, "text": "Willkommen im Jahr 2025, in dem man als Mitglied einer Partei automatisch alle anderen Mitglieder anderer Parteien bis auf den Tod hassen muss.\n\nBin mir sicher, der Spirit hat Deutschland mal groß gemacht - NICHT.", "likes": 79, "retweets": 4, "replies": 5, "quotes": 0, "bookmarks": 3, "date": "2025-07-11", "url": "https://twitter.com/AWidenmann/status/1943681192265486392", "isQuote": true}, {"rank": 3, "text": "🇮🇱 Heute für Israel anrufen beim ESC: 01371 363604 🇮🇱\nGut investierte 14 Cent pro Anruf 🫶", "likes": 48, "retweets": 1, "replies": 9, "quotes": 0, "bookmarks": 0, "date": "2025-05-17", "url": "https://twitter.com/AWidenmann/status/1923828002502123659", "isQuote": false}, {"rank": 4, "text": "Aus SED wurde PDS. \nAus PDS wurde „die Linke“. \nWarum jetzt nicht die wahrheitsgemäße Umbenennung in APD - die „Antisemitische Partei Deutschlands“\n\nDas wäre zumindest ehrlich.", "likes": 25, "retweets": 0, "replies": 3, "quotes": 0, "bookmarks": 0, "date": "2026-03-18", "url": "https://twitter.com/AWidenmann/status/2034363526639231099", "isQuote": false}, {"rank": 5, "text": "Bei Olympia wird dem Terrorregime Iran noch zugejubelt, während Israel ausgebuht wird...zeigt erneut: Es ging nie um \"Gegen Gewalt sein\".\n\nPeinlicher Antisemitismus.", "likes": 23, "retweets": 1, "replies": 2, "quotes": 0, "bookmarks": 0, "date": "2026-02-06", "url": "https://twitter.com/AWidenmann/status/2019872840040739242", "isQuote": false}], "Moritz_Wimmer1": [{"rank": 1, "text": "Kein einziger Journalist hat sich für die Proteste interessiert, für die Zehntausenden ermordeten Menschen, für die Freiheitskämpfer, die hingerichtet werden. @PahlaviReza kämpft für sein Land 🦁 #JavidShah‌‌‌‌‌", "likes": 5428, "retweets": 2417, "replies": 260, "quotes": 33, "bookmarks": 34, "date": "2026-04-24", "url": "https://twitter.com/Moritz_Wimmer1/status/2047820495916069131", "isQuote": true}, {"rank": 2, "text": "Die schönsten und sichersten Orte in Berlin sind die iranischen Demonstrationen!", "likes": 2902, "retweets": 655, "replies": 116, "quotes": 14, "bookmarks": 27, "date": "2026-03-29", "url": "https://twitter.com/Moritz_Wimmer1/status/2038269007929770378", "isQuote": true}, {"rank": 3, "text": "Freiheit für den #Iran! Danke @ISefati", "likes": 2125, "retweets": 735, "replies": 160, "quotes": 8, "bookmarks": 19, "date": "2026-02-28", "url": "https://twitter.com/Moritz_Wimmer1/status/2027817923197165696", "isQuote": true}, {"rank": 4, "text": "Happy Nowruz! Möge der Iran 2585 frei sein 🦁 #javidshah #kingrezapahlavi https://t.co/pu15jW0B1N", "likes": 1327, "retweets": 271, "replies": 72, "quotes": 8, "bookmarks": 12, "date": "2026-03-20", "url": "https://twitter.com/Moritz_Wimmer1/status/2035118569449512997", "isQuote": false}, {"rank": 5, "text": "Morgen um 14 Uhr vor dem Reichstag! Für einen freien Iran 🦁 #JavidShah‌‌‌‌‌ #FreeIran‌", "likes": 580, "retweets": 197, "replies": 38, "quotes": 2, "bookmarks": 10, "date": "2026-04-22", "url": "https://twitter.com/Moritz_Wimmer1/status/2046939262143098966", "isQuote": true}], "jlkapitalisten": [{"rank": 1, "text": "Menschenrechte zeichnen sich dadurch aus, dass sie unabhängig von staatlicher Erlaubnis gelten.\n\nEin Recht auf Bewegungsfreiheit, das eine Erlaubnis erfordert, ist daher kein Recht mehr, sondern eine nicht zu rechtfertigende Einschränkung der Freiheit.", "likes": 109, "retweets": 12, "replies": 3, "quotes": 1, "bookmarks": 2, "date": "2026-04-03", "url": "https://twitter.com/jlkapitalisten/status/2040101945583493241", "isQuote": true}, {"rank": 2, "text": "“Wenn dich der Staat zu stark belastet oder du da besser verdienst, dann werd doch einfach Beamter.”\nDas ist von der Logik in etwa so sinnvoll wie zu sagen: “Wenn dich die Mafia erpresst, tritt ihr halt bei, da verdienst du auch besser.”", "likes": 57, "retweets": 5, "replies": 7, "quotes": 0, "bookmarks": 0, "date": "2026-04-18", "url": "https://twitter.com/jlkapitalisten/status/2045508741408182497", "isQuote": false}, {"rank": 3, "text": "Eigentum gehört demjenigen, der es erschaffen oder im freiwilligen Austausch von Wert gegen Wert erhalten hat... Und nicht \"allen\". Was ihr wollt, ist Menschen zu berauben.", "likes": 34, "retweets": 4, "replies": 2, "quotes": 0, "bookmarks": 0, "date": "2026-02-07", "url": "https://twitter.com/jlkapitalisten/status/2020092087073706362", "isQuote": true}, {"rank": 4, "text": "Ein Staatsangestellter, ohne Beamtenprivilegien und ohne Lohn. Also quasi ein Sklave.", "likes": 31, "retweets": 1, "replies": 0, "quotes": 0, "bookmarks": 1, "date": "2026-05-10", "url": "https://twitter.com/jlkapitalisten/status/2053415416433643989", "isQuote": true}, {"rank": 5, "text": "Finanzielle Abhängigkeit vom Ehemann = Gewalt.\n\nFinanzielle Abhängigkeit vom Sozialstaat = Solidarität.\nVerstehe…", "likes": 29, "retweets": 1, "replies": 2, "quotes": 0, "bookmarks": 1, "date": "2026-04-14", "url": "https://twitter.com/jlkapitalisten/status/2044079401394921952", "isQuote": true}], "liberal_dvh": [{"rank": 1, "text": "Als Screenshot, damit es nicht verloren geht. \n\nStets zu Diensten, @Alice_Weidel https://t.co/GZ2c6W6SkJ", "likes": 3044, "retweets": 322, "replies": 62, "quotes": 13, "bookmarks": 47, "date": "2026-04-12", "url": "https://twitter.com/liberal_dvh/status/2043423804693647594", "isQuote": false}, {"rank": 2, "text": "Übrigens egal ob Mützenich ein russisches 'Asset ist, oder ob er \"einfach so\" den Russen nützlich ist. \n\nSicherheitspolitisch haben Stegner und Mützenich Deutschland schwer geschadet. Der Ukraine auch.", "likes": 788, "retweets": 82, "replies": 59, "quotes": 4, "bookmarks": 3, "date": "2026-05-04", "url": "https://twitter.com/liberal_dvh/status/2051424684189548703", "isQuote": true}, {"rank": 3, "text": "Das ist nicht irgendwer, das ist Lion Hirth! https://t.co/hf2tUNg3Jo", "likes": 614, "retweets": 82, "replies": 76, "quotes": 36, "bookmarks": 82, "date": "2026-04-30", "url": "https://twitter.com/liberal_dvh/status/2049941277727195415", "isQuote": false}, {"rank": 4, "text": "\"Es gibt in Deutschland 900.000 Menschen, die machen keinen Finger krumm, die leben ausschließlich von gewaltigen Kapitalerträgen für die sie selbst nie gearbeitet haben.\"\n\nSo #Türmer bei #Lanz\n\n🧐\n\nStimmt das? \nDer Reihe nach. \n\nlt. Mikrozensus 2024 leben 878.000 überwiegend (nicht ausschließlich) v", "likes": 186, "retweets": 44, "replies": 20, "quotes": 8, "bookmarks": 28, "date": "2026-04-01", "url": "https://twitter.com/liberal_dvh/status/2039263705595064750", "isQuote": false}, {"rank": 5, "text": "Türmer spricht bei Lanz von 900.000 Rentiers / Privatiers. \n\nDiese hätten angeblich nie einen Finger krumm gemacht. Die Zahl irreführend und falsch.\nWo kommt sie her? https://t.co/Hd6fmOyPLR", "likes": 185, "retweets": 4, "replies": 40, "quotes": 7, "bookmarks": 10, "date": "2026-03-31", "url": "https://twitter.com/liberal_dvh/status/2039102974165705140", "isQuote": false}], "PreislerKa": [{"rank": 1, "text": "Das 👇🏼ist die Juristin Amit Soussana am 7. Oktober 2023. Ihr Leidensweg ist gut dokumentiert. Sie hat überlebt und eine Zeugenaussage gemacht. Unwiderlegbar gab es beim #October7thMassacre systematische sexuelle #Gewalt. Gegen die Billigung der Verbrechen gehe ich auf die Straße. https://t.co/PIJhsd", "likes": 6987, "retweets": 1562, "replies": 158, "quotes": 82, "bookmarks": 297, "date": "2026-05-14", "url": "https://twitter.com/PreislerKa/status/2054792103071273266", "isQuote": false}, {"rank": 2, "text": "🧡Happy Birthday, dear Shiri. We love and miss you. Every single day without you is sad. (April 22, 1991) https://t.co/2W6tFTCbcZ", "likes": 5949, "retweets": 709, "replies": 155, "quotes": 18, "bookmarks": 38, "date": "2026-04-22", "url": "https://twitter.com/PreislerKa/status/2047022739261706707", "isQuote": false}, {"rank": 3, "text": "Du fehlst. 1921  - 2025.\nMargot Friedländer. https://t.co/dZ1h2zekqd", "likes": 4947, "retweets": 382, "replies": 146, "quotes": 14, "bookmarks": 28, "date": "2026-05-09", "url": "https://twitter.com/PreislerKa/status/2053015902304539036", "isQuote": false}, {"rank": 4, "text": "Mögen unsere ukrainischen Geschwister sehr bald ihren Tag der Befreiung feiern können. https://t.co/rLJE5tzVjK", "likes": 4168, "retweets": 512, "replies": 55, "quotes": 25, "bookmarks": 17, "date": "2026-05-09", "url": "https://twitter.com/PreislerKa/status/2053134526327513254", "isQuote": false}, {"rank": 5, "text": "Ich habe @PahlaviReza für die Attacke auf ihn um Entschuldigung gebeten👇🏼. Unser Gast hat die Schattenseite unseres Landes gesehen: Auch wir kämpfen gegen Islamisten und Gewalttäter. #FreeGermanyFromTerror", "likes": 3877, "retweets": 1075, "replies": 197, "quotes": 17, "bookmarks": 51, "date": "2026-04-25", "url": "https://twitter.com/PreislerKa/status/2047907317287469330", "isQuote": true}], "krstdt": [{"rank": 1, "text": "Man packt „JUDEN haben hier Hausverbot!!!!“ in sein Schaufenster, verbittet sich dann aber Antisemitismus-Vorwürfe. How very 2025. https://t.co/Mk2k6VdB2Z", "likes": 6118, "retweets": 903, "replies": 747, "quotes": 181, "bookmarks": 409, "date": "2025-09-17", "url": "https://twitter.com/krstdt/status/1968394746490933592", "isQuote": false}, {"rank": 2, "text": "Erschießung griechischer Zivilisten durch deutsche Fallschirmjäger auf Kreta, 2. Juni 1941.\n\nEine „soldatische Leistung“, für die im Beitrag des AfD-Abgeordneten Rüdiger Lucassen offenbar kein Platz mehr war. Wir alle wissen, warum. https://t.co/11YtoXZlTF", "likes": 4125, "retweets": 390, "replies": 200, "quotes": 15, "bookmarks": 154, "date": "2025-05-20", "url": "https://twitter.com/krstdt/status/1924889854837481623", "isQuote": true}, {"rank": 3, "text": "Solche Menschen kann die politische Mitte nicht zurückgewinnen. Nur bekämpfen.", "likes": 2173, "retweets": 45, "replies": 64, "quotes": 2, "bookmarks": 158, "date": "2025-07-21", "url": "https://twitter.com/krstdt/status/1947399047469535343", "isQuote": true}, {"rank": 4, "text": "Sommerloch-Thema der Ampel war ein Löwe in Kleinmachnow. Sommerloch-Thema der GroKo ist die Demontage des Bundesverfassungsgerichts.", "likes": 1907, "retweets": 116, "replies": 24, "quotes": 3, "bookmarks": 20, "date": "2025-07-16", "url": "https://twitter.com/krstdt/status/1945439238595498474", "isQuote": false}, {"rank": 5, "text": "Ralf Stegner darf keine Sekunde länger Teil des Parlamentarischen Kontrollgremiums sein. https://t.co/zDiiI8kE6O", "likes": 1766, "retweets": 189, "replies": 59, "quotes": 2, "bookmarks": 8, "date": "2025-05-08", "url": "https://twitter.com/krstdt/status/1920556791709986976", "isQuote": false}], "finn_flebbe": [{"rank": 1, "text": "Wenn Islamisten sterben, steht die Linke auf. Wenn ein Terrorregime seine eigene Bevölkerung ermordet, nicht.", "likes": 3515, "retweets": 340, "replies": 117, "quotes": 10, "bookmarks": 97, "date": "2026-02-28", "url": "https://twitter.com/finn_flebbe/status/2027800730065686847", "isQuote": true}, {"rank": 2, "text": "Darf man so @FU_Berlin ?\n\n#idf https://t.co/1mcbdK6gcQ", "likes": 1319, "retweets": 49, "replies": 322, "quotes": 68, "bookmarks": 71, "date": "2025-11-21", "url": "https://twitter.com/finn_flebbe/status/1991836192489549855", "isQuote": false}, {"rank": 3, "text": "Weniger Steuern, kein Staat in der Wirtschaft, kein Tempolimit, eine stabile Schuldenbremse. All das ist nicht rechts, sondern einfach nur based @zeitonline https://t.co/8dKRM6JIie", "likes": 1245, "retweets": 43, "replies": 98, "quotes": 11, "bookmarks": 42, "date": "2025-11-05", "url": "https://twitter.com/finn_flebbe/status/1986087213138927650", "isQuote": false}, {"rank": 4, "text": "Die Linke hat offenkundig so schlechte Noten im Geschichtsunterricht, dass sie Communitynotes kassiert.", "likes": 934, "retweets": 36, "replies": 11, "quotes": 1, "bookmarks": 19, "date": "2026-03-01", "url": "https://twitter.com/finn_flebbe/status/2028127894069743818", "isQuote": true}, {"rank": 5, "text": "Die @fdp hat kein Programmproblem – sie hat ein Glaubwürdigkeitsproblem.\n\nWer Freiheit predigt, aber Taktik lebt, verliert Haltung. Zu lange haben wir uns hinter Koalitionen und Kompromissen versteckt.\n\nAls Bundesvorsitzender der @jungeliberale will ich das ändern. Denn Liberalismus ist kein Wohlfüh", "likes": 583, "retweets": 26, "replies": 176, "quotes": 13, "bookmarks": 20, "date": "2025-10-28", "url": "https://twitter.com/finn_flebbe/status/1983259281991307411", "isQuote": false}], "anna_p_neumann": [{"rank": 1, "text": "Trump: „After I’m finish with this I can go to Venezuela. I’ll quickly learn Spanish, it won’t take too long, I’m good at language, and I’ll run for President.”\n\nThe whole presidency of Trump feels like an episode of South Park 😂 https://t.co/S6Q6H5O3Ua", "likes": 40778, "retweets": 4940, "replies": 892, "quotes": 356, "bookmarks": 890, "date": "2026-04-06", "url": "https://twitter.com/anna_p_neumann/status/2041256913225007141", "isQuote": false}, {"rank": 2, "text": "The FIFA Code of Ethics imposes strict political neutrality. Nevertheless, Gianni Infantino attends the Board of Peace meeting wearing a red USA cap. Any player would have been sanctioned for this. Why not the president? https://t.co/mterjCYisr", "likes": 25991, "retweets": 4057, "replies": 885, "quotes": 275, "bookmarks": 384, "date": "2026-02-20", "url": "https://twitter.com/anna_p_neumann/status/2024979903611814107", "isQuote": false}, {"rank": 3, "text": "🚨 THIS IS HUGE! Orbán’s blockade is over, Péter Magyar backs €90bn in EU aid for Ukraine.\n\nMagyar just announced that Hungary will no longer block the EU’s €90 billion support package for Ukraine, signaling a clear return to the European line.\n\nAt the same time, Budapest will focus on unlocking €17 ", "likes": 20107, "retweets": 5044, "replies": 1236, "quotes": 184, "bookmarks": 293, "date": "2026-04-13", "url": "https://twitter.com/anna_p_neumann/status/2043716217798627400", "isQuote": false}, {"rank": 4, "text": "Just in: France will not send warships to the Strait of Hormuz on US request.\n\nAs long as the 🇺🇸 actively contributes to financing Russia‘s war and attacks its allies, it should not expect any help. Europe stands behind you, Monsieur le President! 🇪🇺🇫🇷 https://t.co/HyjbXsIsNe", "likes": 15603, "retweets": 2921, "replies": 687, "quotes": 113, "bookmarks": 150, "date": "2026-03-15", "url": "https://twitter.com/anna_p_neumann/status/2033174612352159897", "isQuote": false}, {"rank": 5, "text": "Just to get it straight. Donald Trump has:\n\n- threatened Canada (a NATO member) with invasion\n- threatened to occupy Greenland (part of Denmark, a NATO member)\n- announced several times that he wants to leave NATO\n- refused to support Ukraine, even though the United States gave security assurances t", "likes": 11343, "retweets": 2548, "replies": 417, "quotes": 134, "bookmarks": 692, "date": "2026-03-17", "url": "https://twitter.com/anna_p_neumann/status/2033855833335828573", "isQuote": false}], "fbrandmann": [{"rank": 1, "text": "Charlie Kirk liebte es, Unis zu besuchen und Menschen, die anders denken als er, dort mit Argumenten scharf herauszufordern. Dass er heute bei solch einer Debatte ermordet wurde, ist nicht zu fassen. Was für ein Tiefpunkt für die demokratische Kultur der USA. Ruhe in Frieden.", "likes": 789, "retweets": 42, "replies": 96, "quotes": 5, "bookmarks": 15, "date": "2025-09-10", "url": "https://twitter.com/fbrandmann/status/1965911989689135594", "isQuote": false}, {"rank": 2, "text": "Respekt vor @johwinkel's Entscheidung, gegen das #Rentenpaket zu stimmen. Fakt ist aber: Entscheidend wird nicht sein, ob einzelne Mitglieder der @Junge_Union Haltung zeigen, sondern ob die Junge Gruppe IN SUMME für Generationengerechtigkeit stimmt. Jetzt gilt's- Bitte zeigt Mut!", "likes": 407, "retweets": 18, "replies": 22, "quotes": 1, "bookmarks": 6, "date": "2025-12-01", "url": "https://twitter.com/fbrandmann/status/1995560478664531980", "isQuote": false}, {"rank": 3, "text": "Trump 🤝🏻 AfD, Linke, BSW und Grüne\n\nEine komische Allianz, die da Freihandel verhindert und so mehr Wohlstand für alle verhindert. Trump droht mit Zöllen &amp; wir kriegen es nicht hin, Freihandel mit anderen Staaten (#Mercosur) zu organisieren. Wahnsinn! \n\nhttps://t.co/gHuhXgFbA8", "likes": 20, "retweets": 6, "replies": 6, "quotes": 0, "bookmarks": 1, "date": "2026-01-21", "url": "https://twitter.com/fbrandmann/status/2013978519773061239", "isQuote": false}, {"rank": 4, "text": "Erfan Soltani ist 26 Jahre alt. Weil er im Iran für Freiheit demonstriert hat, soll er hingerichtet werden. Sein Fall sowie die Videos von Leichenbergen im Iran zeigen unübersehbar: Das Mullah-Regime ist ein Verbrecher-Regime. \n\nRevolutionsgarden auf die EU-Terrorliste! Jetzt!", "likes": 14, "retweets": 6, "replies": 2, "quotes": 0, "bookmarks": 0, "date": "2026-01-14", "url": "https://twitter.com/fbrandmann/status/2011388749964591170", "isQuote": false}, {"rank": 5, "text": "Cambridge English Dictionary:\n\nBully; noun: \nsomeone who hurts or frightens someone else, often over a period of time, and often forcing them to do something that they do not want to do. \n\nBeispielsatz: It takes courage to stand up to a bully. https://t.co/snMLJh4jLN", "likes": 8, "retweets": 1, "replies": 3, "quotes": 0, "bookmarks": 0, "date": "2025-08-18", "url": "https://twitter.com/fbrandmann/status/1957437878822138038", "isQuote": false}], "ppe_justus": [{"rank": 1, "text": "Ökonomische Mauern gehören zerschlagen. Auch wenn sie von Apothekern und Ärzten gebaut werden.", "likes": 23, "retweets": 4, "replies": 1, "quotes": 2, "bookmarks": 2, "date": "2025-08-24", "url": "https://twitter.com/ppe_justus/status/1959583238487175332", "isQuote": true}, {"rank": 2, "text": "Deutschland im Beamtenwahnsinn.\n\nSelbst wenn wir alle Milliardäre in Deutschland kalt enteignen würden, den öffentlichen Dienst könnten wir nur vier Jahre finanzieren.\n\nBei Open Axis  geht es dieses Mal um das moralische und ökonomische Problem des Staatsdiensts…", "likes": 17, "retweets": 1, "replies": 2, "quotes": 0, "bookmarks": 1, "date": "2025-10-12", "url": "https://twitter.com/ppe_justus/status/1977354808295096520", "isQuote": false}, {"rank": 3, "text": "Mein Kollege Max hat ein wirklich tolles Programm zusammen mit Prometheus gestartet. Schaut es Euch an und bewerbt Euch. Die liberale Gesellschaft braucht bessere Akademiker. Athene erreicht genau das!\n\nhttps://t.co/x15ibh7JcN\n\n@maxcl_m @PrometheusInst", "likes": 11, "retweets": 0, "replies": 1, "quotes": 1, "bookmarks": 0, "date": "2025-11-21", "url": "https://twitter.com/ppe_justus/status/1991940750788170056", "isQuote": false}, {"rank": 4, "text": "Auf in den Investitionssozialismus. Mal wieder in der @welt. Mit Dank an @Tobias_B für Redaktion 😇\n\nhttps://t.co/k0R3Q7lu2R", "likes": 8, "retweets": 0, "replies": 0, "quotes": 0, "bookmarks": 0, "date": "2025-09-28", "url": "https://twitter.com/ppe_justus/status/1972246227724255372", "isQuote": true}, {"rank": 5, "text": "Umweltschutz erfordert marktwirtschaftliche Strukturen – nicht zentrale Regeln. \n\nhttps://t.co/UCRzW2YyZL\n\nDer Mainstream der neoklassischen Umweltökonomik als auch radikale ökologische Positionen – von links wie rechts – vernachlässigen zentrale Fragen.\n\n@maxcl_m", "likes": 8, "retweets": 2, "replies": 1, "quotes": 0, "bookmarks": 1, "date": "2025-10-18", "url": "https://twitter.com/ppe_justus/status/1979448291310948520", "isQuote": false}], "JonasBracht": [{"rank": 1, "text": "Macht einfach Lindner wieder zum Vorsitzenden den kann ich mir immer anhören.", "likes": 380, "retweets": 4, "replies": 22, "quotes": 1, "bookmarks": 3, "date": "2026-03-23", "url": "https://twitter.com/JonasBracht/status/2036180891215491448", "isQuote": false}, {"rank": 2, "text": "Das ist eben grüne Politik. Den armen das Auto unmöglich machen, damit die Reichen auch weiterhin E Bike und E Auto Prämien bekommen.", "likes": 243, "retweets": 14, "replies": 22, "quotes": 2, "bookmarks": 2, "date": "2025-04-24", "url": "https://twitter.com/JonasBracht/status/1915342595771019323", "isQuote": true}, {"rank": 3, "text": "Hab immerhin die 5% Hürde geknackt 💛 https://t.co/aaLMPxZdYm", "likes": 239, "retweets": 0, "replies": 13, "quotes": 1, "bookmarks": 1, "date": "2025-09-16", "url": "https://twitter.com/JonasBracht/status/1967916428566446112", "isQuote": false}, {"rank": 4, "text": "Es geht darum das wenn man alle Teile der universitären Ausbildung plus Praktika absolviert hat einen Bachelor Abschluss hat. Das ist mehr als nur gerecht bei der Schwierigkeit und bei dem Leistungsumfang. Die Grünen haben Recht", "likes": 201, "retweets": 9, "replies": 43, "quotes": 3, "bookmarks": 1, "date": "2025-11-24", "url": "https://twitter.com/JonasBracht/status/1992890892655776122", "isQuote": true}, {"rank": 5, "text": "So und nicht anders sieht Abgrenzung aus. Nicht verbiegen um es der AfD Recht zu machen 💪 https://t.co/TnWpJZyhtB", "likes": 169, "retweets": 17, "replies": 37, "quotes": 2, "bookmarks": 4, "date": "2026-04-23", "url": "https://twitter.com/JonasBracht/status/2047310787958476995", "isQuote": false}], "based_medien": [{"rank": 1, "text": "Henryk M. Broder über Habeck und linke Meldestellen\nhttps://t.co/hcUM5VgqmC https://t.co/Skbwyq7GC7", "likes": 480, "retweets": 128, "replies": 13, "quotes": 6, "bookmarks": 82, "date": "2025-04-10", "url": "https://twitter.com/based_medien/status/1910255509837410396", "isQuote": false}, {"rank": 2, "text": "Spalten die \"Leitmedien\" unser Land,\n@juliaruhs?\n\nZu allen Plattformen➡️ https://t.co/AisdzA2eru https://t.co/MWNlCkBNXT", "likes": 290, "retweets": 36, "replies": 13, "quotes": 1, "bookmarks": 13, "date": "2025-08-25", "url": "https://twitter.com/based_medien/status/1959913165623279705", "isQuote": false}, {"rank": 3, "text": "Nicholas Potter (@n1ckism) von der @tazgezwitscher berichtet von einer \"neuen autoritären Linken\".\n\nEr erhielt Mord-Drohungen für seine Nahostberichterstattung – weil er nicht auf Linie sei. Auch die linke Partei und ihre Jugend seien Teil dieser autoritären Linken.\n\nZum Interview➡️https://t.co/Zzc3", "likes": 244, "retweets": 65, "replies": 24, "quotes": 9, "bookmarks": 40, "date": "2026-03-23", "url": "https://twitter.com/based_medien/status/2036025444865118554", "isQuote": false}, {"rank": 4, "text": "\"Also jede Person mit Augen sieht, was gerade in diese Partei kaputtgeht\", sagt Nicholas Potter (@n1ckism). Vorsitzender von @dieLinke, Jan van Aken, leugne den Judenhass trotzdem: \"Fast auf eine trumpische Weise behauptet er allen Beweisen zum Trotz auf übertriebenste Art und Weise das Gegenteil.\"\n", "likes": 230, "retweets": 43, "replies": 22, "quotes": 1, "bookmarks": 14, "date": "2026-03-23", "url": "https://twitter.com/based_medien/status/2036095639558422894", "isQuote": false}, {"rank": 5, "text": "Warum demonstrieren Palästina-Unterstützer nicht gegen das iranische Mullah-Regime, @SeyranBerlin? https://t.co/tGjCxOf5o0", "likes": 224, "retweets": 66, "replies": 17, "quotes": 4, "bookmarks": 25, "date": "2026-02-04", "url": "https://twitter.com/based_medien/status/2018980896335081912", "isQuote": false}], "ria_schroeder": [{"rank": 1, "text": "Widerliche, schamlose Selbstinszenierung, ihr wurdet nicht „gekidnappt“, sondern von der Marine abgefangen, versorgt und werdet in bequemen Flugzeugen heimgeschickt. Gekidnappt wurden 250 Menschen am 7. Oktober, viele brutal ermordet, mind. 10 Deutsche weiterhin in Geiselhaft.", "likes": 3971, "retweets": 421, "replies": 114, "quotes": 7, "bookmarks": 42, "date": "2025-06-09", "url": "https://twitter.com/ria_schroeder/status/1932089174011871676", "isQuote": true}, {"rank": 2, "text": "Das Team rechnet sicher nicht damit brutal vergewaltigt, in Tunnel unter der Erde verschleppt und mehr als 600 Tage als Geisel genommen zu werden. Das macht die Hamas mit unschuldigen Zivilisten.\nIsrael versorgt die Israel-Hasser und schickt sie heim. Welch grausames Schicksal!", "likes": 1646, "retweets": 118, "replies": 45, "quotes": 2, "bookmarks": 15, "date": "2025-06-09", "url": "https://twitter.com/ria_schroeder/status/1932092231801864602", "isQuote": true}, {"rank": 3, "text": "Mit so einer Reichweite könnte man das Teheraner Terror-Regime kritisieren, das seine eigene Bevölkerung (Jina!) tötet, den Terror von Hisbollah, Huthis und Hamas finanziert, den einzigen jüdischen Staat auslöschen möchte, Exil-Iraner auch in 🇩🇪 bedroht, aber klar man kann auch:", "likes": 714, "retweets": 46, "replies": 33, "quotes": 2, "bookmarks": 10, "date": "2025-06-18", "url": "https://twitter.com/ria_schroeder/status/1935243302187520115", "isQuote": true}, {"rank": 4, "text": "Ein Mann hat in London zwei Juden mit einem Messer angegriffen und schwer verletzt. Ich sehe hier nur den Versuch von @derspiegel Täterschaft zu verschleiern bzw. einen antisemitischen Angriff zu verharmlosen.", "likes": 394, "retweets": 54, "replies": 5, "quotes": 1, "bookmarks": 8, "date": "2026-04-29", "url": "https://twitter.com/ria_schroeder/status/2049568755282223406", "isQuote": true}, {"rank": 5, "text": "Ernsthaft! Gerne ZDF und ARD fusionieren, aber @phoenix_de ist so wertvoll - nicht nur an einem Tag wie heute.", "likes": 384, "retweets": 14, "replies": 9, "quotes": 0, "bookmarks": 4, "date": "2025-05-06", "url": "https://twitter.com/ria_schroeder/status/1919760799150567699", "isQuote": true}], "_anja_schulz": [{"rank": 1, "text": "Langsam schlagen Größenwahn u. Infantilität der SPD dem Fass den Boden aus. In der PK sagt Miersch sinngemäß: Die haben aber angefangen. Ernsthaft? Lachen ist ein spontaner Impuls. Eine Ministerrede vor Jusos hingegen bewusst gesetztes politisches Framing. https://t.co/Sp6J7tsTMh", "likes": 228, "retweets": 10, "replies": 16, "quotes": 1, "bookmarks": 4, "date": "2025-12-02", "url": "https://twitter.com/_anja_schulz/status/1995963606857572789", "isQuote": false}, {"rank": 2, "text": "Wer in „Gute Arbeitnehmer“ und „Böse Arbeitgeber“ aufteilt, sät bewusst Misstrauen u. spaltet die Gesellschaft.Eine Ministerin müsste Brücken bauen statt Brandbeschleuniger verteilen. Das Auftreten klingt nach Demo-Radikalismus, nicht nach Regierungsverantwortung. Bin fassungslos", "likes": 223, "retweets": 23, "replies": 13, "quotes": 1, "bookmarks": 2, "date": "2025-11-30", "url": "https://twitter.com/_anja_schulz/status/1995208831123775563", "isQuote": true}, {"rank": 3, "text": "Wenn die Linke den „konservativen“ Kanzler beim Rentenpaket unterstützen will, damit das Gesetz durchgeht, weil seine eigene Leute nicht geschlossen mitgehen, stellt sich die Frage, wie klar ein Warnsignal eigentlich sein muss, um zu erkennen, dass man falsch abgebogen ist. https://t.co/zu6f2mXvKi", "likes": 134, "retweets": 15, "replies": 8, "quotes": 0, "bookmarks": 1, "date": "2025-12-03", "url": "https://twitter.com/_anja_schulz/status/1996263005810491579", "isQuote": false}, {"rank": 4, "text": "Liebe @Junge_Gruppe Der Koa-Ausschuss will das Rentenpaket durchdrücken und prüfen, ob künftig sogar andere Einkünfte für Beiträge herangezogen werden. Absurd, private Vorsorge wird betrieben, um sich unabhängig vom Schneeballsystem der GRV zu machen. Lehnt dieses Paket ab! https://t.co/3H2FBALJ0z", "likes": 122, "retweets": 13, "replies": 1, "quotes": 0, "bookmarks": 0, "date": "2025-11-28", "url": "https://twitter.com/_anja_schulz/status/1994355048659193935", "isQuote": false}, {"rank": 5, "text": "Spitzensteuersatz zahlt, wer ca. das 1,5-fache des Durchschnittslohns verdient.Nun sollen genau diese Leistungsträger noch stärker belastet werden, während Union und SPD nach Bergen neuer Schulden weiterhin nicht in der Lage sind zu sparen.Das ist finanzpolitischer Dilettantismus https://t.co/ceHFBi", "likes": 28, "retweets": 2, "replies": 0, "quotes": 0, "bookmarks": 0, "date": "2026-03-12", "url": "https://twitter.com/_anja_schulz/status/2032181611400180173", "isQuote": false}], "GydeJ": [{"rank": 1, "text": "Die Plagiatsvorwürfe kann ich nicht beurteilen. \nAber aufgrund ihrer persönlichen liberalen Haltung zur körperlichen Selbstbestimmung der Frau einer Kandidatin für das Amt der Richterin am #BVerfG die Zustimmung zu verweigern, kann ich nicht nachvollziehen - lässt tief blicken.", "likes": 73, "retweets": 7, "replies": 26, "quotes": 2, "bookmarks": 0, "date": "2025-07-11", "url": "https://twitter.com/GydeJ/status/1943634420285542588", "isQuote": false}, {"rank": 2, "text": "Jedes Wort kam von Herzen.\n@c_lindner \n\n#bpt2025", "likes": 18, "retweets": 1, "replies": 1, "quotes": 0, "bookmarks": 0, "date": "2025-05-16", "url": "https://twitter.com/GydeJ/status/1923332757939200007", "isQuote": false}, {"rank": 3, "text": "Die Lage weltweit, in Europa und Deutschland ist viel zu ernst für persönliche Denkzettel. Und doch - die verpasste #Kanzlerwahl im 1. Wahlgang zeigt auch, dass Geld (Sonderschulden) für alles Mögliche nicht automatisch Gehorsam erwirken kann. \nDafür braucht man Fingerspitzen.🤌🏽", "likes": 13, "retweets": 0, "replies": 2, "quotes": 0, "bookmarks": 0, "date": "2025-05-06", "url": "https://twitter.com/GydeJ/status/1919699196912837104", "isQuote": false}, {"rank": 4, "text": "side note: sehr gute Überbrückung des unverhofften Sendeverlaufs bei @phoenix_de zur (verpassten) #Kanzlerwahl mit Erhard Scherfer und Kerstin Münstermann, sowie Gerd-Joachim von Fallois. 🙏🏽", "likes": 9, "retweets": 0, "replies": 0, "quotes": 0, "bookmarks": 0, "date": "2025-05-06", "url": "https://twitter.com/GydeJ/status/1919714616994615712", "isQuote": false}, {"rank": 5, "text": "Wo soll das alles nur hinführen, \n❓wenn ein Dirigent, der für seine Kunst lebt, von einem Festival in Belgien ausgeladen wird, weil er jüdischer Israeli ist\n❓wenn eine dt. Wochenzeitung in Frage stellt, ob ein israelischer Chefkoch sein erstes Business in Berlin eröffnen kann https://t.co/eglHJ0ukPO", "likes": 6, "retweets": 0, "replies": 5, "quotes": 0, "bookmarks": 0, "date": "2025-09-12", "url": "https://twitter.com/GydeJ/status/1966567245779185903", "isQuote": false}], "Heiner_Garg": [{"rank": 1, "text": "Zirkuszelt … ach @_FriedrichMerz weder Ahnung noch Empathie dazu die boshafte Klöckner und als Krönung die homophobe Katherina Reiche. 🏳️‍🌈 @spdbt wo bleibt eigentlich eure klare Ansage?", "likes": 42, "retweets": 4, "replies": 7, "quotes": 2, "bookmarks": 0, "date": "2025-07-02", "url": "https://twitter.com/Heiner_Garg/status/1940491505174782286", "isQuote": false}, {"rank": 2, "text": "Good luck @D66 and @RobJetten Liberalismus statt rechts-libertäre Kettensägen ✌🏼", "likes": 28, "retweets": 5, "replies": 1, "quotes": 0, "bookmarks": 1, "date": "2025-10-29", "url": "https://twitter.com/Heiner_Garg/status/1983403565092929595", "isQuote": false}, {"rank": 3, "text": "Kettensägen einpacken. Optimismus, ein charismatischer und glaubwürdiger Spitzenkandidat, der zusammenführt statt zu spalten und ein überzeugendes liberales Lösungsangebot hat Zukunft @D66 @RobJetten  Der rechte Hetzer ist Vergangenheit ✌🏼", "likes": 26, "retweets": 2, "replies": 1, "quotes": 1, "bookmarks": 0, "date": "2025-10-30", "url": "https://twitter.com/Heiner_Garg/status/1983898106056843741", "isQuote": false}, {"rank": 4, "text": "Für @_FriedrichMerz muss man sich wenigstens nicht schämen. Seinen Besuch im Weißen Haus hat er mehr als ordentlich gemeistert! 🙏🏼 dafür!", "likes": 25, "retweets": 1, "replies": 0, "quotes": 0, "bookmarks": 0, "date": "2025-06-05", "url": "https://twitter.com/Heiner_Garg/status/1930693030249455815", "isQuote": false}, {"rank": 5, "text": "Das wird jetzt hoffentlich ein Fall für die Staatsanwaltschaft. Jan van Aken: Linken-Chef gibt zu, TTIP-Dokumente geleakt zu haben - DER SPIEGEL https://t.co/qwT0BaHTje", "likes": 20, "retweets": 3, "replies": 3, "quotes": 0, "bookmarks": 0, "date": "2025-06-27", "url": "https://twitter.com/Heiner_Garg/status/1938509562107080774", "isQuote": false}], "moritzkoerner": [{"rank": 1, "text": "Mr. Orban, you are not a patriot. You are just a useful idiot of Russia and China. https://t.co/bN3zrK9XBf", "likes": 39402, "retweets": 7487, "replies": 3122, "quotes": 406, "bookmarks": 1308, "date": "2026-04-10", "url": "https://twitter.com/moritzkoerner/status/2042523975775867016", "isQuote": false}, {"rank": 2, "text": "Fidias, if a resolution against child abductions is too “biased” for you – maybe you’re on the wrong side of the history. https://t.co/hooREY9QvG", "likes": 3721, "retweets": 460, "replies": 71, "quotes": 35, "bookmarks": 123, "date": "2025-05-22", "url": "https://twitter.com/moritzkoerner/status/1925565391318679592", "isQuote": false}, {"rank": 3, "text": "Man kann Merz für viel kritisieren! \n\nDass der Kanzler gute Beziehungen mit der größten Demokratie weltweit, einem Land mit 1,5 Mrd Einwohnern und riesigem Wirtschaftswachstum pflegt und nach Indien reist, gehört nicht zu den Kritikpunkten die mir spontan einfallen würden. https://t.co/vlH9MsCKQl", "likes": 3024, "retweets": 122, "replies": 339, "quotes": 11, "bookmarks": 50, "date": "2026-01-12", "url": "https://twitter.com/moritzkoerner/status/2010675603737915704", "isQuote": false}, {"rank": 4, "text": "Stell dir vor, du filmst und leakst heimlich geheime TTIP-Dokumente – und ein paar Jahre später regt sich deine Partei darüber auf, dass Reichinnek nicht ins Kontrollgremium gewählt wird, das Zugang zu Geheimdienstinformationen hat.\n \nCrazy. https://t.co/xTBKOOJK6A", "likes": 2709, "retweets": 327, "replies": 84, "quotes": 12, "bookmarks": 111, "date": "2025-06-27", "url": "https://twitter.com/moritzkoerner/status/1938513265425875349", "isQuote": false}, {"rank": 5, "text": "Die Linke schützt jede Minderheit.\nAußer die mit Kippa. https://t.co/O8QzsqxLKr", "likes": 2596, "retweets": 241, "replies": 120, "quotes": 22, "bookmarks": 141, "date": "2025-05-15", "url": "https://twitter.com/moritzkoerner/status/1922910728945643802", "isQuote": false}], "Gert_Woellmann": [{"rank": 1, "text": "Eine wichtige Nachricht an die mutlosen (höflich formuliert) Politiker und Journalisten in Europa. Stets gratismutig von der Seitenlinie sich moralisch über andere erheben, aber wenn es darauf ankommt sich wegducken.", "likes": 6299, "retweets": 2580, "replies": 373, "quotes": 42, "bookmarks": 71, "date": "2026-04-25", "url": "https://twitter.com/Gert_Woellmann/status/2047948215400481089", "isQuote": true}, {"rank": 2, "text": "„totes Pferd“, „kein Personal“, „unumkehrbar“, „technisch nicht möglich“, „niemand will das“, …\n\nUps.", "likes": 5081, "retweets": 632, "replies": 123, "quotes": 9, "bookmarks": 71, "date": "2026-05-02", "url": "https://twitter.com/Gert_Woellmann/status/2050483556862824690", "isQuote": true}, {"rank": 3, "text": "Sie haben sich bereits bis zu 1,5 Billionen (1.500.000.000.000) Euro „Sondervermögen“ zugestanden und wollen jetzt noch mehr Schulden machen?\n\nNur bei den Strukturreformen kommt nichts. Außer Steuer- und Abgabenerhöhungen.\n\nDiese SPD hat fertig.", "likes": 4304, "retweets": 710, "replies": 136, "quotes": 17, "bookmarks": 41, "date": "2026-04-25", "url": "https://twitter.com/Gert_Woellmann/status/2047946022769279309", "isQuote": true}, {"rank": 4, "text": "»Milei ruiniert sein Land. Er tritt die Menschen mit Füßen.« — Merz\n\nWer ruiniert hier welches Land? #VLLC! https://t.co/FzVjRyRlWp", "likes": 4280, "retweets": 638, "replies": 125, "quotes": 26, "bookmarks": 146, "date": "2026-04-09", "url": "https://twitter.com/Gert_Woellmann/status/2042130358351581428", "isQuote": true}, {"rank": 5, "text": "Das Video mit @thinkBTO gleich mal gespeichert. Ich werde es unter jeden Post klemmen, in dem wieder irgendjemand mit dieser zielgerichtet gedrehten Studie von @FraunhoferISE kommt, um Kernkraft als „sehr teuer“ zu framen.\n\n1.000-fach widerlegt und sie kommen weiter damit. Diese Studie gibt es übrig", "likes": 4174, "retweets": 910, "replies": 133, "quotes": 49, "bookmarks": 1365, "date": "2026-04-21", "url": "https://twitter.com/Gert_Woellmann/status/2046655775703990643", "isQuote": false}]};
+var overallTopics = {"Sonstiges": 1679, "Medien & \u00d6ffentlichkeit": 460, "Wirtschaft & Finanzen": 430, "Freiheit & Liberalismus": 418, "Innenpolitik & Demokratie": 392, "Au\u00dfenpolitik & Verteidigung": 321, "Energie & Klima": 217, "Bildung & Gesellschaft": 209, "Migration & Asyl": 86};
+var overallAttacks = {"FDP": 42, "Medien": 42, "CDU/CSU": 41, "Linke/BSW": 33, "SPD": 29, "EU/Internationale": 28, "Gr\u00fcne": 24, "AfD": 19};
+var perUserTopics = {"FalkTG": {"Sonstiges": 420, "Freiheit & Liberalismus": 89, "Wirtschaft & Finanzen": 82, "Außenpolitik & Verteidigung": 76, "Innenpolitik & Demokratie": 50, "Bildung & Gesellschaft": 39, "Medien & Öffentlichkeit": 35, "Energie & Klima": 22, "Migration & Asyl": 6}, "AWidenmann": {"Sonstiges": 16, "Medien & Öffentlichkeit": 5, "Innenpolitik & Demokratie": 3, "Energie & Klima": 2, "Außenpolitik & Verteidigung": 2, "Wirtschaft & Finanzen": 2, "Migration & Asyl": 1, "Bildung & Gesellschaft": 1}, "Moritz_Wimmer1": {"Sonstiges": 19, "Freiheit & Liberalismus": 11, "Migration & Asyl": 10, "Medien & Öffentlichkeit": 9, "Außenpolitik & Verteidigung": 5, "Wirtschaft & Finanzen": 4, "Innenpolitik & Demokratie": 3, "Bildung & Gesellschaft": 3, "Energie & Klima": 1}, "jlkapitalisten": {"Sonstiges": 33, "Freiheit & Liberalismus": 30, "Wirtschaft & Finanzen": 19, "Bildung & Gesellschaft": 12, "Außenpolitik & Verteidigung": 8, "Medien & Öffentlichkeit": 8, "Innenpolitik & Demokratie": 6, "Energie & Klima": 5, "Migration & Asyl": 2}, "liberal_dvh": {"Sonstiges": 225, "Innenpolitik & Demokratie": 83, "Medien & Öffentlichkeit": 65, "Wirtschaft & Finanzen": 65, "Energie & Klima": 63, "Freiheit & Liberalismus": 56, "Außenpolitik & Verteidigung": 27, "Bildung & Gesellschaft": 19, "Migration & Asyl": 2}, "PreislerKa": {"Sonstiges": 88, "Medien & Öffentlichkeit": 16, "Bildung & Gesellschaft": 10, "Energie & Klima": 10, "Freiheit & Liberalismus": 6, "Migration & Asyl": 5, "Innenpolitik & Demokratie": 4, "Außenpolitik & Verteidigung": 3, "Wirtschaft & Finanzen": 1}, "krstdt": {"Sonstiges": 17, "Innenpolitik & Demokratie": 5, "Außenpolitik & Verteidigung": 5, "Wirtschaft & Finanzen": 4, "Freiheit & Liberalismus": 3, "Medien & Öffentlichkeit": 2, "Energie & Klima": 2, "Bildung & Gesellschaft": 1}, "finn_flebbe": {"Freiheit & Liberalismus": 31, "Medien & Öffentlichkeit": 23, "Außenpolitik & Verteidigung": 22, "Wirtschaft & Finanzen": 19, "Innenpolitik & Demokratie": 16, "Sonstiges": 13, "Bildung & Gesellschaft": 12, "Energie & Klima": 10, "Migration & Asyl": 10}, "anna_p_neumann": {"Sonstiges": 138, "Außenpolitik & Verteidigung": 63, "Medien & Öffentlichkeit": 25, "Freiheit & Liberalismus": 17, "Wirtschaft & Finanzen": 14, "Innenpolitik & Demokratie": 13, "Energie & Klima": 8, "Bildung & Gesellschaft": 6, "Migration & Asyl": 2}, "fbrandmann": {"Wirtschaft & Finanzen": 2, "Außenpolitik & Verteidigung": 2, "Sonstiges": 2, "Energie & Klima": 1, "Medien & Öffentlichkeit": 1, "Freiheit & Liberalismus": 1}, "ppe_justus": {"Medien & Öffentlichkeit": 5, "Freiheit & Liberalismus": 3, "Wirtschaft & Finanzen": 3, "Energie & Klima": 3, "Außenpolitik & Verteidigung": 2, "Bildung & Gesellschaft": 2, "Sonstiges": 2}, "JonasBracht": {"Sonstiges": 144, "Freiheit & Liberalismus": 71, "Innenpolitik & Demokratie": 47, "Wirtschaft & Finanzen": 35, "Medien & Öffentlichkeit": 29, "Außenpolitik & Verteidigung": 14, "Bildung & Gesellschaft": 13, "Migration & Asyl": 5, "Energie & Klima": 5}, "based_medien": {"Sonstiges": 188, "Medien & Öffentlichkeit": 86, "Innenpolitik & Demokratie": 30, "Außenpolitik & Verteidigung": 28, "Migration & Asyl": 26, "Freiheit & Liberalismus": 19, "Energie & Klima": 12, "Bildung & Gesellschaft": 8, "Wirtschaft & Finanzen": 4}, "ria_schroeder": {"Medien & Öffentlichkeit": 3, "Energie & Klima": 2, "Sonstiges": 2, "Wirtschaft & Finanzen": 2, "Innenpolitik & Demokratie": 2, "Migration & Asyl": 1, "Außenpolitik & Verteidigung": 1}, "_anja_schulz": {"Wirtschaft & Finanzen": 10, "Innenpolitik & Demokratie": 6, "Medien & Öffentlichkeit": 5, "Sonstiges": 3, "Bildung & Gesellschaft": 3, "Außenpolitik & Verteidigung": 3, "Energie & Klima": 2}, "GydeJ": {"Medien & Öffentlichkeit": 3, "Innenpolitik & Demokratie": 2, "Freiheit & Liberalismus": 1, "Sonstiges": 1, "Wirtschaft & Finanzen": 1}, "Heiner_Garg": {"Innenpolitik & Demokratie": 21, "Außenpolitik & Verteidigung": 11, "Freiheit & Liberalismus": 10, "Wirtschaft & Finanzen": 10, "Medien & Öffentlichkeit": 10, "Bildung & Gesellschaft": 8, "Sonstiges": 7, "Migration & Asyl": 2, "Energie & Klima": 1}, "moritzkoerner": {"Sonstiges": 95, "Medien & Öffentlichkeit": 71, "Wirtschaft & Finanzen": 46, "Innenpolitik & Demokratie": 43, "Bildung & Gesellschaft": 42, "Außenpolitik & Verteidigung": 30, "Freiheit & Liberalismus": 29, "Energie & Klima": 8, "Migration & Asyl": 3}, "Westphal_MK": {"Sonstiges": 2, "Migration & Asyl": 1, "Außenpolitik & Verteidigung": 1, "Wirtschaft & Finanzen": 1, "Bildung & Gesellschaft": 1}, "Gert_Woellmann": {"Sonstiges": 264, "Wirtschaft & Finanzen": 106, "Energie & Klima": 60, "Medien & Öffentlichkeit": 59, "Innenpolitik & Demokratie": 58, "Freiheit & Liberalismus": 41, "Bildung & Gesellschaft": 29, "Außenpolitik & Verteidigung": 18, "Migration & Asyl": 10}};
+
+var avatarColors = ['#185FA5','#378ADD','#D85A30','#EF9F27','#1D9E75','#9b1fa1','#BA7517','#5DCAA5','#888780','#e5007d'];
+var profileImages = {
+"liberal_dvh": "https://pbs.twimg.com/profile_images/1896319987389792256/uAAnaUbb_400x400.jpg",
+"jlkapitalisten": "https://pbs.twimg.com/profile_images/1913880604858372098/fnINtQnX_400x400.jpg",
+"Moritz_Wimmer1": "https://pbs.twimg.com/profile_images/1430164639581675521/z2dkchvv_400x400.jpg",
+"FalkTG": "https://pbs.twimg.com/profile_images/2034554181290242048/jqmtByWf_400x400.jpg",
+"Westphal_MK": "https://pbs.twimg.com/profile_images/2001326539888087042/Vn7H2VN6_400x400.jpg",
+"AWidenmann": "https://pbs.twimg.com/profile_images/1752296720661172224/JDsjW3U8_400x400.jpg",
+"krstdt": "https://pbs.twimg.com/profile_images/1873534125455409152/rpoMBaJk_400x400.jpg",
+"PreislerKa": "https://pbs.twimg.com/profile_images/1774431382917292033/2W2mEnYk_400x400.jpg",
+"finn_flebbe": "https://pbs.twimg.com/profile_images/1970789371532996608/A16b0G_d_400x400.jpg",
+"anna_p_neumann": "https://pbs.twimg.com/profile_images/2025705079387340800/KeJhA_Bk_400x400.jpg",
+"fbrandmann": "https://pbs.twimg.com/profile_images/1810756603894697985/ARR-NOkG_400x400.jpg",
+"ppe_justus": "https://pbs.twimg.com/profile_images/1854929755054669824/I7Uir1wR_400x400.jpg",
+"JonasBracht": "https://pbs.twimg.com/profile_images/1727040788779921409/tok9xJDp_400x400.jpg",
+"_anja_schulz": "https://pbs.twimg.com/profile_images/1402551916375248900/Nxr31Ahn_400x400.jpg",
+"ria_schroeder": "https://pbs.twimg.com/profile_images/1919773636950368256/hf6hS3NQ_400x400.jpg",
+"GydeJ": "https://pbs.twimg.com/profile_images/1483175755416842247/uDpz1i5O_400x400.jpg",
+"based_medien": "https://pbs.twimg.com/profile_images/1946102923194159104/1mPlgjIE_400x400.jpg",
+"Heiner_Garg": "https://pbs.twimg.com/profile_images/2021943285804064768/2zNd55x4_400x400.jpg",
+"moritzkoerner": "https://pbs.twimg.com/profile_images/1753076611451158528/zBcCAcQs_400x400.jpg",
+"Gert_Woellmann": "https://pbs.twimg.com/profile_images/1880291359401066499/TdAF2uXL_400x400.jpg"
+};
+
+var chartColors = ['#185FA5','#378ADD','#85B7EB','#D85A30','#EF9F27','#BA7517','#1D9E75','#5DCAA5','#888780','#B4B2A9'];
+
+function fmt(n){
+  if(n>=1e6)return(n/1e6).toFixed(1).replace('.',',')+' Mio.';
+  if(n>=1e3)return(n/1e3).toFixed(1).replace('.',',')+' Tsd.';
+  return n.toLocaleString('de-DE');
+}
+function fmtInt(n){return n.toLocaleString('de-DE')}
+function initials(u){return u.charAt(0).toUpperCase()}
+function escHtml(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
+function toggleSection(id){document.getElementById(id).classList.toggle('open')}
+
+// TABLE
+function render(){
+  var q=(document.getElementById('searchBox').value||'').toLowerCase();
+  var sv=document.getElementById('sortSelect').value.split('-');
+  var key=sv[0],dir=sv[1];
+  var data=RAW.filter(function(c){return !q||c.username.toLowerCase().indexOf(q)>-1||c.bio.toLowerCase().indexOf(q)>-1});
+  data.sort(function(a,b){return dir==='desc'?b[key]-a[key]:a[key]-b[key]});
+  document.getElementById('countBadge').textContent=data.length+' Creator';
+  var tb=document.getElementById('tableBody');
+  var rows='';
+  data.forEach(function(c,i){
+    var cls=i<3?' class="top3"':'';
+    var ci=avatarColors[i%avatarColors.length];
+    rows+='<tr'+cls+' onclick="toggleDetail(\''+c.username+'\')"><td class="rank-cell">'+(i+1)+'</td>';
+    rows+='<td>'+(profileImages[c.username]?'<img class="avatar" src="'+profileImages[c.username]+'" alt="'+c.username+'">':'<div class="avatar-placeholder" style="background:'+ci+'">'+initials(c.username)+'</div>')+'</td>';
+    rows+='<td><div class="creator-name">@'+c.username+'</div><div class="creator-bio">'+escHtml(c.bio)+'</div></td>';
+    rows+='<td class="num">'+fmtInt(c.origPosts)+'</td>';
+    
+    rows+='<td class="num" style="font-weight:700">'+fmt(c.sumInteractions)+'</td>';
+    rows+='<td class="num">'+fmt(c.avgLikes)+'</td>';
+    rows+='<td class="num">'+c.avgReplies.toFixed(1).replace('.',',')+'</td>';
+    rows+='<td class="num">'+c.avgRetweets.toFixed(1).replace('.',',')+'</td>';
+    rows+='<td class="num">'+(c.followers?fmt(c.followers):'-')+'</td></tr>';
+    // Detail row
+    var t5=TOP5[c.username]||[];
+    var cards='';
+    t5.forEach(function(v){
+      var tp=v.isQuote?'Quote':'Original';
+      cards+='<div class="tweet-card"><div class="tweet-rank">'+v.rank+'</div>';
+      cards+='<div style="font-size:11px;color:#1DA1F2;margin-bottom:6px">'+tp+'</div>';
+      cards+='<div class="tweet-text">'+escHtml(v.text)+'</div>';
+      cards+='<div class="tweet-stats"><span>❤️ '+fmt(v.likes)+'</span><span>🔁 '+fmt(v.retweets)+'</span><span>💬 '+fmt(v.replies)+'</span><span>🔖 '+fmt(v.bookmarks)+'</span></div>';
+      cards+='<div><span class="tweet-date">'+v.date+'</span><a class="tweet-link" href="'+v.url+'" target="_blank">→ Auf X ansehen</a></div></div>';
+    });
+    rows+='<tr class="detail-row" data-detail="'+c.username+'"><td colspan="9" class="detail-cell"><div class="detail-inner"><div class="detail-title">Top 5 Tweets – @'+c.username+'</div><div class="tweet-grid">'+cards+'</div></div></td></tr>';
+  });
+  tb.innerHTML=rows;
+}
+
+function toggleDetail(u){
+  var r=document.querySelector('[data-detail="'+u+'"]');
+  if(r)r.classList.toggle('open');
+}
+
+// INIT
+render();
+
+// ===== CHARTS =====
+// Topic chart (horizontal bar)
+var topicLabels=Object.keys(overallTopics);
+var topicValues=Object.values(overallTopics);
+new Chart(document.getElementById('topicChart'),{
+  type:'bar',
+  data:{labels:topicLabels,datasets:[{data:topicValues,backgroundColor:chartColors.slice(0,topicLabels.length),borderRadius:4,barThickness:20}]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(0,0,0,0.06)'}},y:{grid:{display:false}}}}
+});
+
+// Topic per creator (stacked bar)
+var topCreators=RAW_ANALYSIS.slice(0,10).map(function(r){return r.username});
+var topicNames=['Wirtschaft & Finanzen','Medien & Öffentlichkeit','Freiheit & Liberalismus','Innenpolitik & Demokratie','Außenpolitik & Verteidigung','Energie & Klima','Bildung & Gesellschaft','Migration & Asyl'];
+var topicDatasets=topicNames.map(function(tn,i){
+  return {label:tn,data:topCreators.map(function(u){return (perUserTopics[u]||{})[tn]||0}),backgroundColor:chartColors[i%chartColors.length],borderRadius:2};
+});
+new Chart(document.getElementById('topicCreatorChart'),{
+  type:'bar',
+  data:{labels:topCreators.map(function(u){return '@'+u}),datasets:topicDatasets},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10}}}},scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,grid:{color:'rgba(0,0,0,0.06)'}}}}
+});
+
+// Attack target chart (horizontal bar)
+var atkLabels=Object.keys(overallAttacks);
+var atkValues=Object.values(overallAttacks);
+new Chart(document.getElementById('attackTargetChart'),{
+  type:'bar',
+  data:{labels:atkLabels,datasets:[{data:atkValues,backgroundColor:['#dc2626','#e5007d','#9b1fa1','#D85A30','#EF9F27','#BA7517','#185FA5','#888780'],borderRadius:4,barThickness:22}]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(0,0,0,0.06)'}},y:{grid:{display:false}}}}
+});
+
+
+
+// Post type donut
+new Chart(document.getElementById('postTypeChart'),{
+  type:'doughnut',
+  data:{labels:['Original','Quote','Retweet'],datasets:[{data:[2104,1259,2852],backgroundColor:['#185FA5','#EF9F27','#888780'],borderWidth:0}]},
+  options:{responsive:true,maintainAspectRatio:false,cutout:'55%',plugins:{legend:{display:false}}}
+});
+
+// Content features bar
+new Chart(document.getElementById('contentChart'),{
+  type:'bar',
+  data:{labels:['Mit Link','Mit @Mention','Mit #Hashtag','Nur Text'],datasets:[{data:[1285,395,276,1814],backgroundColor:['#185FA5','#378ADD','#EF9F27','#888780'],borderRadius:4,barThickness:28}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(0,0,0,0.06)'}}}}
+});
+
+// Frequency legend
+
+// Ranking charts
+var rankData=RAW_ANALYSIS.slice(0,15);
+new Chart(document.getElementById('rankIntChart'),{
+  type:'bar',
+  data:{labels:rankData.map(function(r){return '@'+r.username}),datasets:[{data:rankData.map(function(r){return r.sumInteractions}),backgroundColor:rankData.map(function(_,i){return i<3?'#e5007d':chartColors[i%chartColors.length]}),borderRadius:4,barThickness:18}]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(0,0,0,0.06)'}},y:{grid:{display:false}}}}
+});
+
+var avgData=RAW_ANALYSIS.slice().sort(function(a,b){return b.avgLikes-a.avgLikes}).slice(0,15);
+new Chart(document.getElementById('rankAvgChart'),{
+  type:'bar',
+  data:{labels:avgData.map(function(r){return '@'+r.username}),datasets:[{data:avgData.map(function(r){return r.avgLikes}),backgroundColor:avgData.map(function(_,i){return i<3?'#e5007d':chartColors[i%chartColors.length]}),borderRadius:4,barThickness:18}]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(0,0,0,0.06)'}},y:{grid:{display:false}}}}
+});
+
+
+
+
+
+
+
+
+
+
+</script></body></html>
